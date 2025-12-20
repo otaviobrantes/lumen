@@ -1,4 +1,3 @@
-
 import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Home } from './pages/Home';
@@ -6,6 +5,7 @@ import { FamilyZone } from './pages/FamilyZone';
 import { Profile } from './pages/Profile';
 import { Login } from './pages/Login';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { PaymentSuccess } from './pages/PaymentSuccess';
 
 interface RouteProps {
   children: React.ReactNode;
@@ -55,6 +55,7 @@ const App: React.FC = () => {
         <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
         <Route path="/family-zone" element={<ProtectedRoute><FamilyZone /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
         
         {/* Admin/Staff Route */}
         <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

@@ -1,25 +1,17 @@
-import { GoogleGenAI, ChatSession } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 
-const apiKey = process.env.API_KEY || ''; // Assumes injected by environment
+// Fix: Initialize GoogleGenAI directly using process.env.API_KEY as per guidelines
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-let ai: GoogleGenAI | null = null;
-let chatSession: ChatSession | null = null;
-
-// Initialize safely
-try {
-  if (apiKey) {
-    ai = new GoogleGenAI({ apiKey });
-  }
-} catch (e) {
-  console.error("Failed to initialize Gemini Client", e);
-}
+let chat: any = null;
 
 export const initializeChat = async (): Promise<void> => {
-  if (!ai) return;
+  // Fix: Check process.env.API_KEY directly instead of a local variable
+  if (!process.env.API_KEY) return;
   
   try {
-    chatSession = ai.chats.create({
-        model: 'gemini-2.5-flash',
+    chat = ai.chats.create({
+        model: 'gemini-3-flash-preview',
         config: {
             systemInstruction: "Você é a Lumen, uma guia espiritual sábia, gentil e não-denominacional para uma plataforma de streaming cristã no estilo Netflix. Seu objetivo é recomendar histórias da Bíblia, explicar parábolas de forma simples e sugerir conteúdos baseados no humor do usuário. Responda sempre em Português (Brasil). Mantenha as respostas concisas (menos de 100 palavras) e encorajadoras.",
         }
@@ -30,16 +22,17 @@ export const initializeChat = async (): Promise<void> => {
 };
 
 export const sendMessageToGemini = async (message: string): Promise<string> => {
-  if (!ai || !chatSession) {
-      // Fallback if API key is missing during dev
-      if (!apiKey) return "Eu sou a Lumen. Por favor, configure sua chave de API para conversar comigo sobre a Bíblia.";
+  // Fix: Use process.env.API_KEY directly for availability check
+  if (!process.env.API_KEY) return "Eu sou a Lumen. Por favor, configure sua chave de API para conversar comigo sobre a Bíblia.";
+  
+  if (!chat) {
       await initializeChat();
-      if (!chatSession) return "A conexão com o guia espiritual está indisponível no momento.";
   }
 
   try {
-    const result = await chatSession!.sendMessage({ message });
-    return result.text || "Estou meditando sobre isso...";
+    // Fix: Access .text property directly (not as a method) from the response
+    const response = await chat.sendMessage({ message });
+    return response.text;
   } catch (error) {
     console.error("Gemini API Error:", error);
     return "Estou com dificuldades para me conectar à nuvem no momento. Por favor, tente novamente mais tarde.";
