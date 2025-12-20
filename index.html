@@ -7,11 +7,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lumen - Biblical Streaming</title>
     
-    <!-- Polyfill essencial para o SDK do Gemini -->
-    <script>
-      window.process = { env: { API_KEY: "" } };
-    </script>
-
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://js.stripe.com/v3/"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
@@ -61,7 +56,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- Caminho relativo ./ ajuda o navegador a encontrar o arquivo localmente -->
     <script type="module" src="./index.tsx"></script>
   </body>
 </html>

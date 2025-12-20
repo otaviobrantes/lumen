@@ -1,15 +1,19 @@
-import { GoogleGenAI } from "@google/genai";
 
-// Fix: Initialize GoogleGenAI directly using process.env.API_KEY as per guidelines
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+import { GoogleGenAI } from "@google/genai";
 
 let chat: any = null;
 
+const createAIInstance = () => {
+  const apiKey = process.env.API_KEY;
+  if (!apiKey) {
+    throw new Error("API Key not found in process.env.API_KEY");
+  }
+  return new GoogleGenAI({ apiKey });
+};
+
 export const initializeChat = async (): Promise<void> => {
-  // Fix: Check process.env.API_KEY directly instead of a local variable
-  if (!process.env.API_KEY) return;
-  
   try {
+    const ai = createAIInstance();
     chat = ai.chats.create({
         model: 'gemini-3-flash-preview',
         config: {
@@ -22,15 +26,15 @@ export const initializeChat = async (): Promise<void> => {
 };
 
 export const sendMessageToGemini = async (message: string): Promise<string> => {
-  // Fix: Use process.env.API_KEY directly for availability check
-  if (!process.env.API_KEY) return "Eu sou a Lumen. Por favor, configure sua chave de API para conversar comigo sobre a Bíblia.";
-  
-  if (!chat) {
-      await initializeChat();
-  }
-
   try {
-    // Fix: Access .text property directly (not as a method) from the response
+    if (!chat) {
+        await initializeChat();
+    }
+    
+    if (!chat) {
+      return "Eu sou a Lumen. No momento estou em oração silenciosa. Por favor, tente novamente em instantes.";
+    }
+
     const response = await chat.sendMessage({ message });
     return response.text;
   } catch (error) {
