@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
@@ -9,7 +10,13 @@
     <script src="https://js.stripe.com/v3/"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
-      body { font-family: 'Inter', sans-serif; background-color: #020617; color: white; }
+      body { 
+        font-family: 'Inter', sans-serif; 
+        background-color: #020617; 
+        color: white; 
+        margin: 0;
+        padding: 0;
+      }
       /* Hide scrollbar for Chrome, Safari and Opera */
       .no-scrollbar::-webkit-scrollbar {
           display: none;
@@ -36,5 +43,7 @@
 </head>
   <body>
     <div id="root"></div>
+    <!-- O script abaixo é o que "liga" o seu código React ao HTML -->
+    <script type="module" src="/index.tsx"></script>
   </body>
 </html>
