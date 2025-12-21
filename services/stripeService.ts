@@ -14,7 +14,6 @@ export const loadStripe = (): Promise<any> => {
           resolve((window as any).Stripe(STRIPE_PUBLIC_KEY));
         }
       }, 100);
-      // Timeout após 10 segundos
       setTimeout(() => clearInterval(checkInterval), 10000);
     }
   });
@@ -24,19 +23,20 @@ export const startCheckout = async (priceId: string) => {
   const stripe = await loadStripe();
   
   if (!STRIPE_PUBLIC_KEY || STRIPE_PUBLIC_KEY.includes('SUA_CHAVE')) {
-      alert('Configure a Publishable Key no stripeService.ts');
+      alert('Erro: Chave pública do Stripe não configurada.');
       return;
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { session: supabaseSession } } = await supabase.auth.getSession();
+  const user = supabaseSession?.user;
+
   if (!user) {
-    alert('Você precisa estar logado para assinar.');
+    alert('Por favor, faça login para continuar com a assinatura.');
     window.location.hash = '/login';
     return;
   }
 
   try {
-    // Chamada para a Edge Function
     const { data, error } = await supabase.functions.invoke('create-checkout', {
       body: { 
         priceId,
@@ -46,7 +46,19 @@ export const startCheckout = async (priceId: string) => {
       }
     });
 
-    if (error) throw error;
+    // Se houver erro de rede ou status 4xx/5xx, o Supabase retorna 'error'
+    if (error) {
+        let msg = 'Erro na comunicação com o servidor.';
+        try {
+            // Tenta extrair a mensagem de erro JSON enviada pela função
+            const errorData = await error.context.json();
+            msg = errorData.error || msg;
+        } catch (e) {
+            msg = error.message || msg;
+        }
+        throw new Error(msg);
+    }
+
     if (data?.error) throw new Error(data.error);
 
     const { error: stripeError } = await stripe.redirectToCheckout({
@@ -56,7 +68,7 @@ export const startCheckout = async (priceId: string) => {
     if (stripeError) throw stripeError;
 
   } catch (err: any) {
-    console.error('Erro no checkout:', err);
-    alert('Erro ao iniciar pagamento: ' + err.message);
+    console.error('Erro de Checkout:', err);
+    alert('Não foi possível iniciar o pagamento.\n\nDetalhes: ' + err.message);
   }
 };
