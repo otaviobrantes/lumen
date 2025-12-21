@@ -26,11 +26,6 @@ serve(async (req) => {
       )
     }
 
-    // DIAGNÓSTICO MASCARADO (Aparecerá nos logs do Supabase)
-    const keyType = STRIPE_SECRET_KEY.startsWith('sk_live') ? "PRODUÇÃO (LIVE)" : "TESTE (TEST)";
-    const maskedKey = STRIPE_SECRET_KEY.substring(0, 7) + "..." + STRIPE_SECRET_KEY.substring(STRIPE_SECRET_KEY.length - 4);
-    console.log(`[DIAGNÓSTICO] Ambiente: ${keyType} | Chave: ${maskedKey}`);
-
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
       apiVersion: '2023-10-16',
       httpClient: Stripe.createFetchHttpClient(),
@@ -38,14 +33,11 @@ serve(async (req) => {
 
     const body = await req.json()
     const { priceId, userId, email, returnUrl } = body
-
-    if (keyType === "TESTE (TEST)" && priceId.includes('SgRlW')) {
-        console.warn("ALERTA: Você está tentando usar um Price ID de Produção com uma chave de Teste!");
-    }
+    const cleanPriceId = priceId ? priceId.trim() : '';
 
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [{ price: cleanPriceId, quantity: 1 }],
       mode: 'subscription',
       success_url: returnUrl,
       cancel_url: returnUrl,
@@ -62,7 +54,7 @@ serve(async (req) => {
     
     let userMessage = error.message;
     if (error.message.includes('No such price')) {
-        userMessage = `O Stripe não encontrou o preço '${error.message.split("'")[1]}'. Certifique-se de que a STRIPE_SECRET_KEY no Supabase é a de PRODUÇÃO (sk_live).`;
+        userMessage = `O Stripe não encontrou este preço. \n\nMOTIVO PROVÁVEL: Você pode estar usando a Chave Secreta de uma conta Stripe, mas tentando cobrar um Produto criado em OUTRA conta Stripe diferente. Verifique se as chaves no Supabase e o Produto no Stripe pertencem à mesma conta.`;
     }
 
     return new Response(
