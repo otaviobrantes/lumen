@@ -19,9 +19,8 @@ serve(async (req) => {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
-      console.error("ERRO: STRIPE_SECRET_KEY não encontrada nas variáveis de ambiente.")
       return new Response(
-        JSON.stringify({ error: 'Configuração ausente: Chave secreta não encontrada no servidor.' }),
+        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -53,8 +52,10 @@ serve(async (req) => {
     console.error('Stripe API Error:', error.message)
     
     let userMessage = error.message;
+    // Captura o erro específico de preço não encontrado para orientar o usuário
     if (error.message.includes('No such price')) {
-        userMessage = `O Stripe não encontrou este preço. \n\nMOTIVO PROVÁVEL: Você pode estar usando a Chave Secreta de uma conta Stripe, mas tentando cobrar um Produto criado em OUTRA conta Stripe diferente. Verifique se as chaves no Supabase e o Produto no Stripe pertencem à mesma conta.`;
+        const requestedPrice = error.message.match(/price_[a-zA-Z0-9]+/)?.[0] || 'solicitado';
+        userMessage = `O Stripe não encontrou o preço '${requestedPrice}'. Certifique-se de que a STRIPE_SECRET_KEY no Supabase é a de PRODUÇÃO (sk_live).`;
     }
 
     return new Response(

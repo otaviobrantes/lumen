@@ -20,11 +20,10 @@ export const loadStripe = (): Promise<any> => {
 };
 
 export const startCheckout = async (priceId: string) => {
-  // Inicializa o Stripe no frontend
   const stripe = await loadStripe();
   
   if (!STRIPE_PUBLIC_KEY || STRIPE_PUBLIC_KEY.includes('SUA_CHAVE')) {
-      alert('Erro: Chave pública do Stripe não configurada.');
+      alert('Erro Crítico: Chave pública do Stripe não configurada no ambiente.');
       return;
   }
 
@@ -32,16 +31,16 @@ export const startCheckout = async (priceId: string) => {
   const user = supabaseSession?.user;
 
   if (!user) {
-    alert('Por favor, faça login para continuar com a assinatura.');
+    alert('Sua sessão expirou. Por favor, faça login novamente para assinar.');
     window.location.hash = '/login';
     return;
   }
 
   try {
-    // Chama a Edge Function para criar a sessão
+    // Edge Function call
     const { data, error } = await supabase.functions.invoke('create-checkout', {
       body: { 
-        priceId,
+        priceId: priceId.trim(),
         userId: user.id,
         email: user.email,
         returnUrl: window.location.origin + '/#/payment-success'
@@ -49,7 +48,7 @@ export const startCheckout = async (priceId: string) => {
     });
 
     if (error) {
-        let msg = 'Erro na comunicação com o servidor.';
+        let msg = 'Erro na comunicação com o servidor de pagamento.';
         try {
             const errorData = await error.context.json();
             msg = errorData.error || msg;
@@ -61,7 +60,6 @@ export const startCheckout = async (priceId: string) => {
 
     if (data?.error) throw new Error(data.error);
 
-    // Redireciona para o Checkout do Stripe
     const { error: stripeError } = await stripe.redirectToCheckout({
       sessionId: data.sessionId,
     });
@@ -69,7 +67,8 @@ export const startCheckout = async (priceId: string) => {
     if (stripeError) throw stripeError;
 
   } catch (err: any) {
-    console.error('Erro de Checkout:', err);
+    console.error('Lumen Checkout Error:', err);
+    // Exibe exatamente o erro que ajuda o usuário a configurar as chaves
     alert('Não foi possível iniciar o pagamento.\n\n' + err.message);
   }
 };

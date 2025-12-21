@@ -9,33 +9,54 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://js.stripe.com/v3/"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     
     <style>
+      :root {
+        scrollbar-gutter: stable;
+      }
       body { 
         font-family: 'Inter', sans-serif; 
         background-color: #020617; 
         color: white; 
         margin: 0;
         padding: 0;
+        overflow-x: hidden;
       }
+      
+      /* Smooth Scrollbar for the platform */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #020617;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #1e293b;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #fbbf24;
+      }
+
       .no-scrollbar::-webkit-scrollbar { display: none; }
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       
       #root:empty::after {
-        content: "Buscando a luz...";
+        content: "LUMEN";
         position: absolute;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
         color: #f59e0b;
-        font-family: sans-serif;
-        font-weight: 800;
-        letter-spacing: 0.1em;
+        font-family: 'Inter', sans-serif;
+        font-weight: 900;
+        font-size: 2rem;
+        letter-spacing: 0.3em;
         text-transform: uppercase;
-        animation: pulse 1.5s ease-in-out infinite;
+        animation: pulse 2s ease-in-out infinite;
       }
-      @keyframes pulse { 0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 0.4; transform: translate(-50%, -50%) scale(0.95); } }
+      @keyframes pulse { 0%, 100% { opacity: 1; filter: blur(0px); } 50% { opacity: 0.2; filter: blur(4px); } }
     </style>
 
     <script type="importmap">
