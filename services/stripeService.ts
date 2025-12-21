@@ -20,6 +20,7 @@ export const loadStripe = (): Promise<any> => {
 };
 
 export const startCheckout = async (priceId: string) => {
+  // Inicializa o Stripe no frontend
   const stripe = await loadStripe();
   
   if (!STRIPE_PUBLIC_KEY || STRIPE_PUBLIC_KEY.includes('SUA_CHAVE')) {
@@ -37,6 +38,7 @@ export const startCheckout = async (priceId: string) => {
   }
 
   try {
+    // Chama a Edge Function para criar a sessão
     const { data, error } = await supabase.functions.invoke('create-checkout', {
       body: { 
         priceId,
@@ -46,11 +48,9 @@ export const startCheckout = async (priceId: string) => {
       }
     });
 
-    // Se houver erro de rede ou status 4xx/5xx, o Supabase retorna 'error'
     if (error) {
         let msg = 'Erro na comunicação com o servidor.';
         try {
-            // Tenta extrair a mensagem de erro JSON enviada pela função
             const errorData = await error.context.json();
             msg = errorData.error || msg;
         } catch (e) {
@@ -61,6 +61,7 @@ export const startCheckout = async (priceId: string) => {
 
     if (data?.error) throw new Error(data.error);
 
+    // Redireciona para o Checkout do Stripe
     const { error: stripeError } = await stripe.redirectToCheckout({
       sessionId: data.sessionId,
     });
@@ -69,6 +70,6 @@ export const startCheckout = async (priceId: string) => {
 
   } catch (err: any) {
     console.error('Erro de Checkout:', err);
-    alert('Não foi possível iniciar o pagamento.\n\nDetalhes: ' + err.message);
+    alert('Não foi possível iniciar o pagamento.\n\n' + err.message);
   }
 };

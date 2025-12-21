@@ -19,11 +19,17 @@ serve(async (req) => {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
+      console.error("ERRO: STRIPE_SECRET_KEY não encontrada nas variáveis de ambiente.")
       return new Response(
-        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
+        JSON.stringify({ error: 'Configuração ausente: Chave secreta não encontrada no servidor.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
+
+    // DIAGNÓSTICO MASCARADO (Aparecerá nos logs do Supabase)
+    const keyType = STRIPE_SECRET_KEY.startsWith('sk_live') ? "PRODUÇÃO (LIVE)" : "TESTE (TEST)";
+    const maskedKey = STRIPE_SECRET_KEY.substring(0, 7) + "..." + STRIPE_SECRET_KEY.substring(STRIPE_SECRET_KEY.length - 4);
+    console.log(`[DIAGNÓSTICO] Ambiente: ${keyType} | Chave: ${maskedKey}`);
 
     const stripe = new Stripe(STRIPE_SECRET_KEY, {
       apiVersion: '2023-10-16',
@@ -33,7 +39,9 @@ serve(async (req) => {
     const body = await req.json()
     const { priceId, userId, email, returnUrl } = body
 
-    console.log(`Iniciando Checkout: User=${userId}, Price=${priceId}`)
+    if (keyType === "TESTE (TEST)" && priceId.includes('SgRlW')) {
+        console.warn("ALERTA: Você está tentando usar um Price ID de Produção com uma chave de Teste!");
+    }
 
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
@@ -52,10 +60,9 @@ serve(async (req) => {
   } catch (error: any) {
     console.error('Stripe API Error:', error.message)
     
-    // Tratamento amigável para erro de ID inexistente
-    let userMessage = error.message
+    let userMessage = error.message;
     if (error.message.includes('No such price')) {
-        userMessage = `O ID do preço configurado (${error.message.split("'")[1]}) não existe na sua conta Stripe. Verifique se criou o produto no modo Live.`
+        userMessage = `O Stripe não encontrou o preço '${error.message.split("'")[1]}'. Certifique-se de que a STRIPE_SECRET_KEY no Supabase é a de PRODUÇÃO (sk_live).`;
     }
 
     return new Response(
