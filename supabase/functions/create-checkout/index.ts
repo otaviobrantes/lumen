@@ -11,7 +11,6 @@ const corsHeaders = {
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -20,9 +19,8 @@ serve(async (req) => {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
-      console.error('ERRO CRÍTICO: STRIPE_SECRET_KEY não encontrada nas variáveis de ambiente do Supabase.')
       return new Response(
-        JSON.stringify({ error: 'Configuração do servidor incompleta. A chave secreta do Stripe não foi definida.' }),
+        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -35,14 +33,7 @@ serve(async (req) => {
     const body = await req.json()
     const { priceId, userId, email, returnUrl } = body
 
-    if (!priceId || !userId || !email) {
-      return new Response(
-        JSON.stringify({ error: 'Parâmetros insuficientes: priceId, userId e email são necessários.' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
-      )
-    }
-
-    console.log(`Criando sessão de checkout para ${email} (ID: ${userId}) com o preço ${priceId}`)
+    console.log(`Iniciando Checkout: User=${userId}, Price=${priceId}`)
 
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
@@ -54,16 +45,21 @@ serve(async (req) => {
       allow_promotion_codes: true,
     })
 
-    console.log(`Sucesso! Sessão criada: ${session.id}`)
-
     return new Response(
       JSON.stringify({ sessionId: session.id }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error: any) {
-    console.error('Erro ao processar checkout:', error.message)
+    console.error('Stripe API Error:', error.message)
+    
+    // Tratamento amigável para erro de ID inexistente
+    let userMessage = error.message
+    if (error.message.includes('No such price')) {
+        userMessage = `O ID do preço configurado (${error.message.split("'")[1]}) não existe na sua conta Stripe. Verifique se criou o produto no modo Live.`
+    }
+
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: userMessage }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
     )
   }

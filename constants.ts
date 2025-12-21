@@ -1,9 +1,12 @@
+
 import { Video, Activity } from './types';
 
-// CONFIGURAÇÃO DA STRIPE - PLANO LUMEN MENSAL
+// CONFIGURAÇÃO DA STRIPE
+// IMPORTANTE: Como você está usando chaves 'pk_live', estes IDs devem ser de produtos 
+// criados no modo de PRODUÇÃO do Stripe. Se for testar, use chaves 'pk_test' e IDs de teste.
 export const STRIPE_PRICES = {
   PREMIUM_MONTHLY: 'price_1SgRlWrqqDCX3zPeiOf6S3OY', 
-  FAMILY_PREMIUM: 'price_1SgRlWrqqDCX3zPeiOf6S3OY', // Usando o mesmo ID para ambos por enquanto
+  FAMILY_PREMIUM: 'price_1SgRlWrqqDCX3zPeiOf6S3OY', 
 };
 
 export const MOCK_VIDEOS: Video[] = [

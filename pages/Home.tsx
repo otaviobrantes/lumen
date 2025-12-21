@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react';
+// Fix: Import React to resolve 'Cannot find namespace React'
+import React, { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
 import { VideoRow } from '../components/VideoRow';
