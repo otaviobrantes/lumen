@@ -21,7 +21,7 @@ serve(async (req) => {
     
     if (!STRIPE_SECRET_KEY) {
       return new Response(
-        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
+        JSON.stringify({ error: 'Configuração ausente: STRIPE_SECRET_KEY não encontrada no Supabase.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -36,11 +36,12 @@ serve(async (req) => {
 
     if (!priceId || !userId || !email) {
       return new Response(
-        JSON.stringify({ error: 'Parâmetros incompletos para checkout.' }),
+        JSON.stringify({ error: 'Parâmetros insuficientes para o checkout.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       )
     }
 
+    // Cria a sessão de checkout
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
       line_items: [{ price: priceId, quantity: 1 }],
@@ -52,8 +53,12 @@ serve(async (req) => {
       billing_address_collection: 'auto',
     })
 
+    // Retornamos o ID e a URL oficial do Stripe
     return new Response(
-      JSON.stringify({ sessionId: session.id }),
+      JSON.stringify({ 
+        sessionId: session.id,
+        url: session.url // Esta URL é gerada pela Secret Key e é infalível
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error: any) {
