@@ -11,6 +11,7 @@ const corsHeaders = {
 }
 
 serve(async (req) => {
+  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -19,8 +20,9 @@ serve(async (req) => {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
+      console.error('ERRO CRÍTICO: STRIPE_SECRET_KEY não encontrada nas variáveis de ambiente do Supabase.')
       return new Response(
-        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
+        JSON.stringify({ error: 'Configuração do servidor incompleta. A chave secreta do Stripe não foi definida.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -32,11 +34,19 @@ serve(async (req) => {
 
     const body = await req.json()
     const { priceId, userId, email, returnUrl } = body
-    const cleanPriceId = priceId ? priceId.trim() : '';
+
+    if (!priceId || !userId || !email) {
+      return new Response(
+        JSON.stringify({ error: 'Parâmetros insuficientes: priceId, userId e email são necessários.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      )
+    }
+
+    console.log(`Criando sessão de checkout para ${email} (ID: ${userId}) com o preço ${priceId}`)
 
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
-      line_items: [{ price: cleanPriceId, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       mode: 'subscription',
       success_url: returnUrl,
       cancel_url: returnUrl,
@@ -44,22 +54,16 @@ serve(async (req) => {
       allow_promotion_codes: true,
     })
 
+    console.log(`Sucesso! Sessão criada: ${session.id}`)
+
     return new Response(
       JSON.stringify({ sessionId: session.id }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error: any) {
-    console.error('Stripe API Error:', error.message)
-    
-    let userMessage = error.message;
-    // Captura o erro específico de preço não encontrado para orientar o usuário
-    if (error.message.includes('No such price')) {
-        const requestedPrice = error.message.match(/price_[a-zA-Z0-9]+/)?.[0] || 'solicitado';
-        userMessage = `O Stripe não encontrou o preço '${requestedPrice}'. Certifique-se de que a STRIPE_SECRET_KEY no Supabase é a de PRODUÇÃO (sk_live).`;
-    }
-
+    console.error('Erro ao processar checkout:', error.message)
     return new Response(
-      JSON.stringify({ error: userMessage }),
+      JSON.stringify({ error: error.message }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
     )
   }

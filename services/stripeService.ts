@@ -23,7 +23,7 @@ export const startCheckout = async (priceId: string) => {
   const stripe = await loadStripe();
   
   if (!STRIPE_PUBLIC_KEY || STRIPE_PUBLIC_KEY.includes('SUA_CHAVE')) {
-      alert('Erro Crítico: Chave pública do Stripe não configurada no ambiente.');
+      alert('Erro: Chave pública do Stripe não configurada.');
       return;
   }
 
@@ -31,25 +31,26 @@ export const startCheckout = async (priceId: string) => {
   const user = supabaseSession?.user;
 
   if (!user) {
-    alert('Sua sessão expirou. Por favor, faça login novamente para assinar.');
+    alert('Por favor, faça login para continuar com a assinatura.');
     window.location.hash = '/login';
     return;
   }
 
   try {
-    // Edge Function call
     const { data, error } = await supabase.functions.invoke('create-checkout', {
       body: { 
-        priceId: priceId.trim(),
+        priceId,
         userId: user.id,
         email: user.email,
         returnUrl: window.location.origin + '/#/payment-success'
       }
     });
 
+    // Se houver erro de rede ou status 4xx/5xx, o Supabase retorna 'error'
     if (error) {
-        let msg = 'Erro na comunicação com o servidor de pagamento.';
+        let msg = 'Erro na comunicação com o servidor.';
         try {
+            // Tenta extrair a mensagem de erro JSON enviada pela função
             const errorData = await error.context.json();
             msg = errorData.error || msg;
         } catch (e) {
@@ -67,8 +68,7 @@ export const startCheckout = async (priceId: string) => {
     if (stripeError) throw stripeError;
 
   } catch (err: any) {
-    console.error('Lumen Checkout Error:', err);
-    // Exibe exatamente o erro que ajuda o usuário a configurar as chaves
-    alert('Não foi possível iniciar o pagamento.\n\n' + err.message);
+    console.error('Erro de Checkout:', err);
+    alert('Não foi possível iniciar o pagamento.\n\nDetalhes: ' + err.message);
   }
 };
