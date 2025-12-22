@@ -1,4 +1,3 @@
-
 // Fix: Declare Deno global for TypeScript compatibility in the Edge Function environment
 declare const Deno: any;
 
@@ -11,21 +10,18 @@ const corsHeaders = {
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
 
-  // Declare body here so it's accessible in the catch block for error reporting
   let body: any = null;
 
   try {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
-      console.error('ERRO CRÍTICO: STRIPE_SECRET_KEY não encontrada.')
       return new Response(
-        JSON.stringify({ error: 'Configuração do servidor incompleta: STRIPE_SECRET_KEY não definida no Supabase.' }),
+        JSON.stringify({ error: 'STRIPE_SECRET_KEY não configurada no Supabase.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -40,7 +36,7 @@ serve(async (req) => {
 
     if (!priceId || !userId || !email) {
       return new Response(
-        JSON.stringify({ error: 'Parâmetros insuficientes para o checkout.' }),
+        JSON.stringify({ error: 'Parâmetros incompletos para checkout.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       )
     }
@@ -53,6 +49,7 @@ serve(async (req) => {
       cancel_url: returnUrl,
       metadata: { userId },
       allow_promotion_codes: true,
+      billing_address_collection: 'auto',
     })
 
     return new Response(
@@ -60,14 +57,9 @@ serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error: any) {
-    console.error('Erro Stripe:', error.message)
-    // Se o erro for "No such price", enviamos uma mensagem mais didática
-    const message = error.message.includes('No such price') 
-        ? `O Stripe não encontrou o preço '${body?.priceId}'. Verifique se a STRIPE_SECRET_KEY configurada no Supabase é de PRODUÇÃO (sk_live) e pertence à conta correta.`
-        : error.message;
-
+    console.error('Erro Stripe Checkout:', error.message)
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: error.message }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
     )
   }

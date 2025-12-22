@@ -2,11 +2,11 @@
 declare const Deno: any;
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import Stripe from "https://esm.sh/stripe@11.1.0?target=deno"
+import Stripe from "https://esm.sh/stripe@14.16.0?target=deno"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
-  apiVersion: '2022-11-15',
+  apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 })
 
@@ -20,30 +20,38 @@ serve(async (req) => {
 
   try {
     const body = await req.text()
-    const event = stripe.webhooks.constructEvent(
-      body,
-      signature!,
-      Deno.env.get('STRIPE_WEBHOOK_SECRET')!
-    )
+    const webhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
 
-    if (event.type === 'checkout.session.completed') {
-      const session = event.data.object
-      const userId = session.metadata.userId
-
-      // Atualiza o perfil do usuário para ativo
-      const { error } = await supabaseAdmin
-        .from('profiles')
-        .update({ 
-            subscription_status: 'ACTIVE',
-            stripe_customer_id: session.customer 
-        })
-        .eq('id', userId)
-
-      if (error) throw error
+    if (!webhookSecret) {
+      throw new Error('STRIPE_WEBHOOK_SECRET não configurada.')
     }
 
-    return new Response(JSON.stringify({ received: true }), { status: 200 })
+    const event = stripe.webhooks.constructEvent(body, signature!, webhookSecret)
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as any
+      const userId = session.metadata?.userId
+
+      if (userId) {
+        const { error } = await supabaseAdmin
+          .from('profiles')
+          .update({ 
+            subscription_status: 'ACTIVE',
+            stripe_customer_id: session.customer 
+          })
+          .eq('id', userId)
+
+        if (error) throw error
+        console.log(`Assinatura ativa para o usuário: ${userId}`)
+      }
+    }
+
+    return new Response(JSON.stringify({ received: true }), { 
+      headers: { 'Content-Type': 'application/json' },
+      status: 200 
+    })
   } catch (err: any) {
+    console.error(`Webhook Error: ${err.message}`)
     return new Response(`Webhook Error: ${err.message}`, { status: 400 })
   }
 })
