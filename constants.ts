@@ -2,8 +2,8 @@ import { Video, Activity } from './types';
 
 // CONFIGURAÇÃO DA STRIPE - PLANO LUMEN MENSAL
 export const STRIPE_PRICES = {
-  PREMIUM_MONTHLY: 'price_1SgRlWrqqDCX3zPeiOf6S3OY', 
-  FAMILY_PREMIUM: 'price_1SgRlWrqqDCX3zPeiOf6S3OY', // Usando o mesmo ID para ambos por enquanto
+  PREMIUM_MONTHLY: 'price_1SgRlwRqqDCX3zPeiOf6S3OY', 
+  FAMILY_PREMIUM: 'price_1SgRlwRqqDCX3zPeiOf6S3OY', // Usando o mesmo ID para ambos por enquanto
 };
 
 export const MOCK_VIDEOS: Video[] = [

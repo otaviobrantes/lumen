@@ -16,13 +16,16 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  // Declare body here so it's accessible in the catch block for error reporting
+  let body: any = null;
+
   try {
     const STRIPE_SECRET_KEY = Deno.env.get('STRIPE_SECRET_KEY')
     
     if (!STRIPE_SECRET_KEY) {
-      console.error('ERRO CRÍTICO: STRIPE_SECRET_KEY não encontrada nas variáveis de ambiente do Supabase.')
+      console.error('ERRO CRÍTICO: STRIPE_SECRET_KEY não encontrada.')
       return new Response(
-        JSON.stringify({ error: 'Configuração do servidor incompleta. A chave secreta do Stripe não foi definida.' }),
+        JSON.stringify({ error: 'Configuração do servidor incompleta: STRIPE_SECRET_KEY não definida no Supabase.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -32,17 +35,15 @@ serve(async (req) => {
       httpClient: Stripe.createFetchHttpClient(),
     })
 
-    const body = await req.json()
+    body = await req.json()
     const { priceId, userId, email, returnUrl } = body
 
     if (!priceId || !userId || !email) {
       return new Response(
-        JSON.stringify({ error: 'Parâmetros insuficientes: priceId, userId e email são necessários.' }),
+        JSON.stringify({ error: 'Parâmetros insuficientes para o checkout.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       )
     }
-
-    console.log(`Criando sessão de checkout para ${email} (ID: ${userId}) com o preço ${priceId}`)
 
     const session = await stripe.checkout.sessions.create({
       customer_email: email,
@@ -54,16 +55,19 @@ serve(async (req) => {
       allow_promotion_codes: true,
     })
 
-    console.log(`Sucesso! Sessão criada: ${session.id}`)
-
     return new Response(
       JSON.stringify({ sessionId: session.id }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     )
   } catch (error: any) {
-    console.error('Erro ao processar checkout:', error.message)
+    console.error('Erro Stripe:', error.message)
+    // Se o erro for "No such price", enviamos uma mensagem mais didática
+    const message = error.message.includes('No such price') 
+        ? `O Stripe não encontrou o preço '${body?.priceId}'. Verifique se a STRIPE_SECRET_KEY configurada no Supabase é de PRODUÇÃO (sk_live) e pertence à conta correta.`
+        : error.message;
+
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: message }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
     )
   }

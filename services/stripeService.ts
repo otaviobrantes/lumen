@@ -1,7 +1,6 @@
-
 import { supabase } from './supabase';
 
-const STRIPE_PUBLIC_KEY = 'pk_live_51SgQxrRqqDCX3zPee0EpUPR9EBrgRodgWKkP8OYC9TW9wGi5WmZQfDoFWDitvKAbg84pgXPKyCZ3sTh5TrHhjI0g00HKsY0ZeH';
+const STRIPE_PUBLIC_KEY = 'pk_live_51SgRlwRqqDCX3zPee0EpUPR9EBrgRodgWKkP8OYC9TW9wGi5WmZQfDoFWDitvKAbg84pgXPKyCZ3sTh5TrHhjI0g00HKsY0ZeH';
 
 export const loadStripe = (): Promise<any> => {
   return new Promise((resolve) => {
@@ -46,11 +45,9 @@ export const startCheckout = async (priceId: string) => {
       }
     });
 
-    // Se houver erro de rede ou status 4xx/5xx, o Supabase retorna 'error'
     if (error) {
         let msg = 'Erro na comunicação com o servidor.';
         try {
-            // Tenta extrair a mensagem de erro JSON enviada pela função
             const errorData = await error.context.json();
             msg = errorData.error || msg;
         } catch (e) {
@@ -69,6 +66,10 @@ export const startCheckout = async (priceId: string) => {
 
   } catch (err: any) {
     console.error('Erro de Checkout:', err);
-    alert('Não foi possível iniciar o pagamento.\n\nDetalhes: ' + err.message);
+    // Adicionando instrução clara caso o erro de preço persista por falta de sincronia nas chaves do dashboard
+    const errorHint = err.message.includes('No such price') 
+        ? '\n\nDica: Verifique se a STRIPE_SECRET_KEY no painel do Supabase pertence à mesma conta onde o preço foi criado.' 
+        : '';
+    alert('Não foi possível iniciar o pagamento.\n\nDetalhes: ' + err.message + errorHint);
   }
 };

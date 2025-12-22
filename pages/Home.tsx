@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react';
+// Import React explicitly to allow usage of React.FC and other namespace features
+import React, { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
 import { VideoRow } from '../components/VideoRow';

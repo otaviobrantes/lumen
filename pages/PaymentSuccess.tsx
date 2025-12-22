@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react';
+// Import React explicitly to allow usage of React.FC and other namespace features
+import React, { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar';
 import { CheckCircle, Play, ArrowRight, Loader } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
